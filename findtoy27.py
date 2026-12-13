@@ -33,7 +33,7 @@ GRID_MAX_DIST_RATIO = 0.667
 CELL_MIN_MATCH_PERCENT = 0.20
 CELL_MAX_DIST_RATIO = 0.8
 
-DATA_DIR = 'data26'
+DATA_DIR = 'data27'
 EXEMPLAR_FILE_TEMPLATE = 'letters12/%s%02d.bmp'
 CELL_LABEL_TEMPLATE = "(%d,%d) of %s"
 MATCH_LABEL_TEMPLATE = "%s in %s"
@@ -115,27 +115,27 @@ def matchQueryToTrain(label, kpQ, desQ, kpT, desT, ratioTest, pctMinMatch):
    goodMatches = []
    # Shortcut this routine if we don't have any keypoints to consider from ticket image.
    if kpT is None or desT is None:
-      print "Skipping FLANN since there are no training descriptors!"
+      print("Skipping FLANN since there are no training descriptors!")
       return (False, None, None, goodMatches)
    # Shortcut this routine if we don't have enough descriptors to achieve the required number of matches.
    minMatch = max((pctMinMatch * min(len(kpQ), len(kpT))), 10)
    minMatch = 20
    if len(desT) < minMatch or len(desT) < minMatch:
-      print "Skipping FLANN with only %d train descriptors" % (len(desT))
+      print("Skipping FLANN with only %d train descriptors" % (len(desT)))
       return (False, None, None, goodMatches)
-   print "Ready to FLANN with %d query and %d train descriptors" % (len(desQ), len(desT))
+   print("Ready to FLANN with %d query and %d train descriptors" % (len(desQ), len(desT)))
    flann = cv2.FlannBasedMatcher(INDEX_PARAMS, SEARCH_PARAMS)
    # store all the good matches as per Lowe's ratio test.
    for m,n in flann.knnMatch(desQ,desT,2):
       if m.distance <= (ratioTest * n.distance):
          goodMatches.append(m)
    if len(goodMatches)>=minMatch:
-      print "Hit on %s with %d out of %d matches" % (label, len(goodMatches), minMatch)
+      print("Hit on %s with %d out of %d matches" % (label, len(goodMatches), minMatch))
       queryPts = np.float32([ kpQ[m.queryIdx].pt for m in goodMatches ]).reshape(-1,1,2)
       trainPts = np.float32([ kpT[m.trainIdx].pt for m in goodMatches ]).reshape(-1,1,2)
       return (True, queryPts, trainPts, goodMatches)
    else:
-      print "Miss on %s with %d out of %d matches" % (label, len(goodMatches), minMatch)
+      print("Miss on %s with %d out of %d matches" % (label, len(goodMatches), minMatch))
       return (False, None, None, goodMatches)
 
 
@@ -146,11 +146,11 @@ class SiftImage:
       self.selfImg = selfImg
       (self.keypoints, self.descriptors) = siftInst.detectAndCompute(self.selfImg, None)
       if len(self.keypoints) != len(self.descriptors):
-         print 'TODO: fail with error'
+         print('TODO: fail with error')
       if len(self.keypoints) <= 0:
-         print 'TODO: fail with error'
+         print('TODO: fail with error')
       if len(self.descriptors) <= 0:
-         print 'TODO: fail with error'
+         print('TODO: fail with error')
 
 
    def getFeatureCount(self):
@@ -324,7 +324,7 @@ class TicketCell:
          return '-'
       # Now search for the best match by finding the one with the best score.
       bestExemplar = None
-      for letter in exemplars.itervalues():
+      for letter in exemplars.values():
          bestExemplar = letter.testForMatch(self.cellImg, self.cellLabel, bestExemplar, matchLog)
          if VISUALIZE_CELL_MATCH == True:
             letter.visualizeByOverlay(self.matchFileTemplate % ('overlay', letter.letter), percentiles[0.10], percentiles[0.25])
@@ -337,27 +337,27 @@ class TicketCell:
 
 
 class CrosswordTicket:
-   ticketSIFT = cv2.xfeatures2d.SIFT_create(TICKET_MAX_FEATURES, TICKET_SIFT_OCTAVE_LAYERS, TICKET_SIFT_CONTRAST, TICKET_SIFT_EDGES, TICKET_SIFT_SIGMA)
+   ticketSIFT = cv2.SIFT_create(TICKET_MAX_FEATURES, TICKET_SIFT_OCTAVE_LAYERS, TICKET_SIFT_CONTRAST, TICKET_SIFT_EDGES, TICKET_SIFT_SIGMA)
    
    EXEMPLARS = { }
    ALPHABET = "A B C D E F G H I J K L M N O P Q R S T U V W X Y Z"
    ALPHABET_SPLIT = ALPHABET.split(' ')
-   # eSIFT = cv2.xfeatures2d.SIFT_create(CELL_MAX_FEATURES, CELL_SIFT_OCTAVE_LAYERS, 0, 0, CELL_SIFT_SIGMA)
+   # eSIFT = cv2.SIFT_create(CELL_MAX_FEATURES, CELL_SIFT_OCTAVE_LAYERS, 0, 0, CELL_SIFT_SIGMA)
    for letter in ALPHABET_SPLIT:
       EXEMPLARS[letter] = LetterMatcher(letter) #, eSIFT)
 
    # Read the image and allocate buffers for two equivalently sized outputs
-   cornerLocations = np.load('sample8Corners3.dat')
+   cornerLocations = np.load('sample8Corners3.dat', allow_pickle=True, encoding='bytes')
    for ii in range(0,NUM_CELLS):
       for jj in range(0,NUM_CELLS):
          cornerLocations[ii][jj] = cornerLocations[ii][jj] + CELL_CORRECTION
 
-   gridLocation = np.load('sample8Grid.dat')
+   gridLocation = np.load('sample8Grid.dat', allow_pickle=True, encoding='bytes')
    top = max(gridLocation[1][0][1], gridLocation[2][0][1]) + 1
    bottom = min(gridLocation[0][0][1], gridLocation[3][0][1])
    right = max(gridLocation[2][0][0], gridLocation[3][0][0]) + 1
    left = min(gridLocation[0][0][0], gridLocation[1][0][0])
-   print "%d:%d,%d:%d" % (bottom, top, left, right)
+   print("%d:%d,%d:%d" % (bottom, top, left, right))
    gridIndex = np.ogrid[bottom:top,left:right]
 
    def __init__(self, ticketLabel, ticketFilePath):
@@ -384,7 +384,7 @@ class CrosswordTicket:
        if found == True:
           (self.M, self.matchesMask) = cv2.findHomography(self.framePts, self.ticketPts, cv2.RANSAC, 5.0)
           if self.M is None:
-             print "## No homography found for derived matching from query template to %s" % (ticketFile)
+             print("## No homography found for derived matching from query template to %s" % (ticketFile))
              return False
           # Warp so we can use cell locations using coordinates from the query image to find letters.
           self.queryObj = queryObj
@@ -396,7 +396,7 @@ class CrosswordTicket:
 
    def visualizeCrosswordExtraction(self, sampleDir):
       if self.warpedImg is None:
-          print "Cannot visualize crossword extract until its location has been found!"
+          print("Cannot visualize crossword extract until its location has been found!")
           return False
       # Extract a crop of just the target area for debug purposes
       extractedImg = self.warpedImg[CrosswordTicket.gridIndex]
@@ -406,7 +406,7 @@ class CrosswordTicket:
 
    def visualizeCrosswordLocation(self, sampleDir):
       if self.M is None:
-           print "Cannot visualize location until that location has been found!"
+           print("Cannot visualize location until that location has been found!")
            return False
       M = self.M
       kpT = self.ticketImg.getKeypoints()
@@ -432,20 +432,20 @@ class CrosswordTicket:
  
    def processCrosswordGrid(self, sampleDataDir):
       if self.warpedImg is None:
-          print "Cannot visualize crossword extract until its location has been found!"
+          print("Cannot visualize crossword extract until its location has been found!")
           return None
       cornerLocations = CrosswordTicket.cornerLocations
       cellFileTemplate = sampleDataDir + '/cell_%dx%d.tif'
-      matchLog = file( sampleDataDir + '/templateMatchScores.log', 'w')
-      cellSifter = cv2.xfeatures2d.SIFT_create(CELL_MAX_FEATURES, CELL_SIFT_OCTAVE_LAYERS, CELL_SIFT_CONTRAST, CELL_SIFT_EDGES, CELL_SIFT_SIGMA)
-      xwGrid = np.chararray(shape=(NUM_CELLS,NUM_CELLS), itemsize=20)
+      matchLog = open( sampleDataDir + '/templateMatchScores.log', 'w')
+      cellSifter = cv2.SIFT_create(CELL_MAX_FEATURES, CELL_SIFT_OCTAVE_LAYERS, CELL_SIFT_CONTRAST, CELL_SIFT_EDGES, CELL_SIFT_SIGMA)
+      xwGrid = np.full((NUM_CELLS, NUM_CELLS), '-', dtype='<U20')
       xwGrid.fill('-')
       xwStr = ''
       for ii in range(0,NUM_CELLS):
          for jj in range(0,NUM_CELLS):
             (bottom,left) = cornerLocations[ii][jj]
             (top,right) = cornerLocations[ii][jj] + (CELL_SIZE,CELL_SIZE)
-            print "%d:%d,%d:%d" % (bottom, top, left, right)
+            print("%d:%d,%d:%d" % (bottom, top, left, right))
             cellImg = self.warpedImg[bottom:top,left:right]
             cellLabel = CELL_LABEL_TEMPLATE % (ii, jj, self.ticketImg.getLabel())
             cellCoordsStr = '%dx%d' % (ii, jj)
@@ -457,8 +457,8 @@ class CrosswordTicket:
             xwGrid[ii][jj] = cellObject.identifyContent(CrosswordTicket.EXEMPLARS, matchLog)
             xwStr += xwGrid[ii][jj] + ' '
          xwStr += "\n"
-      print xwStr
-      output = file( sampleDataDir + '/xwGrid.txt', 'w')
+      print(xwStr)
+      output = open( sampleDataDir + '/xwGrid.txt', 'w')
       output.write(xwStr)
       output.close()
       matchLog.close()
@@ -469,7 +469,7 @@ class CrosswordTicket:
 # MAIN ROUTINE
 ###
 
-print "Loading..."
+print("Loading...")
 
 # Read the query image and find its keypoints and their descriptors with ORB
 queryImg = cv2.imread('sample8.tif', 0)
@@ -481,11 +481,11 @@ for ii in range(1,23):
    ticketLabel = 'sample%02d' % (ii)
    ticketFile = 'train5/sample%02d.tif' % (ii)
    ticketObject = CrosswordTicket(ticketLabel, ticketFile)
-   print "Ingesting " + ticketFile
+   print("Ingesting " + ticketFile)
    if ticketObject.locateCrossword(queryObj):
       sampleDir = '%s/sample%02d' % (DATA_DIR, ii)
       try:
-         os.makedirs(sampleDir, 0755)
+         os.makedirs(sampleDir, 0o755)
       except:
          print('%s already exists' % (sampleDir))
       # Save images of the matching and extracted crossword grid
@@ -495,7 +495,7 @@ for ii in range(1,23):
          ticketObject.visualizeCrosswordLocation(sampleDir)
       # Analyze the crossword and interpret its content!
       ticketObject.processCrosswordGrid(sampleDir) 
-      print "** Finished crossword ingestion from %s" % (ticketFile)
+      print("** Finished crossword ingestion from %s" % (ticketFile))
    else:
-      print "## No feature matches found between query template and %s" % (ticketFile)
+      print("## No feature matches found between query template and %s" % (ticketFile))
 

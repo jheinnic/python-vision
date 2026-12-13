@@ -1,0 +1,22 @@
+[project]
+name = "python-vision"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "John Heinnickel", email = "john.heinnickel@thermofisher.com" }
+]
+requires-python = ">=3.10"
+dependencies = [
+    "matplotlib>=3.10.9",
+    "opencv-contrib-python>=5.1.0.95",
+    "opencv-python>=5.1.0.95",
+    "pillow>=12.3.0",
+]
+
+[project.scripts]
+python-vision = "python_vision:main"
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
